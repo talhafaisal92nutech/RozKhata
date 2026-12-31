@@ -56,7 +56,10 @@ npm run release:win     # build and publish to GitHub Releases
 
 Releases are normally built by the `Release RozKhata Desktop` GitHub
 Actions workflow on a Windows runner. Bump `version` in
-`desktop/package.json` for every release.
+`desktop/package.json` for every release, and create the matching
+`v<version>` tag on GitHub before pushing the bump — the publisher
+uploads to a published release, which needs the tag to exist first,
+otherwise `latest.yml` (the auto-update file) fails to upload.
 
 ## Copyright
 
