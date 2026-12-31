@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RozKhata — Sync setup</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #ecdfc4; color: #0b1120; margin: 0; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { font-size: 13px; line-height: 1.5; color: #27324a; }
+  label { display: block; font-size: 12px; font-weight: 700; margin: 14px 0 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #a98f5f; border-radius: 8px; font-size: 14px; background: #fffdf6; }
+  button { margin-top: 18px; background: #0847b4; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  #status { margin-top: 14px; font-size: 13px; font-weight: 600; }
+  .foot { margin-top: 22px; font-size: 11px; color: #27324a; }
+</style>
+</head>
+<body>
+  <h1>Sync setup</h1>
+  <p>Your ledger syncs through your own <b>private</b> GitHub repository, so entries added here and entries added for you elsewhere land in the same ledger. Paste a fine-grained GitHub token that can read and write <b>Contents</b> on that one private repo only. The token is stored encrypted on this computer and never leaves it except to GitHub.</p>
+  <label>GitHub owner</label>
+  <input id="owner" placeholder="talhafaisal92nutech" />
+  <label>Private repository</label>
+  <input id="repo" placeholder="RozKhata-Data" />
+  <label>Fine-grained token</label>
+  <input id="token" type="password" placeholder="github_pat_…" />
+  <button id="save" type="button">Save and sync</button>
+  <div id="status"></div>
+  <p class="foot">RozKhata — Roz ka hisaab, saaf nazar. © 2026 Muhammad Talha. RK-MT-2026-001</p>
+<script>
+  const $ = (id) => document.getElementById(id);
+  window.rozkhata.getSyncConfig().then((cfg) => {
+    if (!cfg) return;
+    $("owner").value = cfg.owner; $("repo").value = cfg.repo;
+    $("status").textContent = "Sync is already set up for " + cfg.owner + "/" + cfg.repo + ". Paste a new token to replace it.";
+  });
+  $("save").addEventListener("click", async () => {
+    const cfg = { owner: $("owner").value.trim(), repo: $("repo").value.trim(), token: $("token").value.trim(), branch: "main", filePath: "ledger.json" };
+    if (!cfg.owner || !cfg.repo || !cfg.token) { $("status").textContent = "Fill all three boxes first."; return; }
+    $("status").textContent = "Syncing…";
+    const r = await window.rozkhata.saveSyncConfig(cfg);
+    $("status").textContent = r.ok ? "Sync complete. Your ledger is connected." : "Sync failed: " + (r.error || r.reason || "check the repo name and token");
+  });
+</script>
+</body>
+</html>
