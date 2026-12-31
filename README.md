@@ -69,13 +69,13 @@ ledger is yours from there. No sample data is bundled.
 
 ## Setup and run
 
-RozKhata was built as a Muse Space and uses the `@hatch/space-sdk`
-runtime for its server actions, database and widget host. That SDK is
-provided by the Muse Spaces platform and is not published on the
-public npm registry, so a plain `bun install` outside that platform
-will stop at that one dependency. Everything else is standard.
+RozKhata is by **Muhammad Talha**. The server side uses a small
+runtime SDK (`@hatch/space-sdk`) for its server actions, database
+and widget host; that one dependency is not on the public npm
+registry, so a plain `bun install` outside the hosted runtime will
+stop at that one package. Everything else is standard.
 
-Inside a Muse Space (or with the SDK available):
+With the runtime available:
 
 ```bash
 bun install
@@ -90,7 +90,7 @@ bun run build
   `saveState`, with full server-side validation.
 - `server/src/schema.ts` + `drizzle/` — the SQLite schema and
   migrations.
-- `space.json` — the Space manifest (name, entry, targets).
+- `space.json` — the app manifest (name, entry, targets).
 
 To run it as a plain standalone web app you would need to replace the
 two SDK actions with your own small API and storage; the client and
