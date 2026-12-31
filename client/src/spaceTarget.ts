@@ -2,7 +2,7 @@
 // URL fragment, beside `hatch_theme`:
 //
 //   #hatch_target=tv                      the app, adjusted for a TV
-//   #hatch_target=charm                   the app, adjusted for a Muse Charm
+//   #hatch_target=charm                   the app, adjusted for a small wearable screen
 //   #hatch_view=widget&hatch_widget=today&hatch_instance=a1&hatch_size=small
 //                                         one placed widget instead of the app
 //

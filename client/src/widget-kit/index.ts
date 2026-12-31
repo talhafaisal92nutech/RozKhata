@@ -58,7 +58,7 @@
 //
 // Icons. Every icon slot (a layout's `icon`, Glance's `noteIcon`, an Action's
 // `icon`) takes a glyph from `@space/icons` when the Space's template has
-// icons, as the Muse template does: import it by name, `import { PlantGlyph }
+// icons, as the host template does: import it by name, `import { PlantGlyph }
 // from "@space/icons"`, and pass `icon={PlantGlyph}`; the kit paints it at its
 // size in the text's color. Without `@space/icons` (the base template), pass
 // an element such as an inline <svg>, or leave the slot empty.
@@ -82,12 +82,12 @@
 // primitives.tsx for the parts (Value, Ring, Bar, Bars, Sparkline, Rows, Media,
 // Pill, Tag, Note, RelativeTime, Action, Actions) to compose inside
 // <WidgetFrame> when no layout fits. Sizes go by Tailwind's names with
-// Hatch's values, the scale the Muse theme and @hatch/muse-ui use: corners
+// Host values, the scale the host theme uses: corners
 // rounded-3xl (32, the widget), rounded-xl (20, a container at the margin) and
 // rounded-md (12, small pictures side by side); spacing on Tailwind's 4px
 // step, spacing-3 (12) for the margin and spacing-6 (24) for text from the
 // edge; type text-5xl, text-3xl, text-lg, text-base, text-sm, text-xs, with
-// Hatch's footnote (13) and caption-2 (11, the smallest). widget.css sets that
+// Host footnote (13) and caption-2 (11, the smallest). widget.css sets that
 // scale for the widget view, so Tailwind classes in a widget match the kit.
 // The kit's type roles are classes on it: widget-value-large (text-5xl),
 // widget-value (text-3xl), widget-stat (title-2-medium, 22), widget-prompt

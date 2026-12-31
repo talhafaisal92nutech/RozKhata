@@ -11,14 +11,14 @@
    Space's surface (--space-surface) behind it.
 
    Level colors (ok, warn, alert) use the palette the templates share (UM in
-   Muse Spaces, Tailwind otherwise) through the same --color-* names, with
+   the host runtime, Tailwind otherwise) through the same --color-* names, with
    Tailwind's values as the fallback. Recolor a widget by overriding these
    variables in your own stylesheet under the same selector, never by editing
    this file. */
 
 html[data-hatch-view="widget"] {
-  /* Tailwind's names with Hatch's values: the corner and type scales the
-     Muse theme and @hatch/muse-ui use, set here for the widget view so the
+  /* Tailwind's names with host values: the corner and type scales the
+     host theme uses, set here for the widget view so the
      kit and any Tailwind class in a widget (rounded-xl, text-sm) agree in
      every template. Spacing is Tailwind's 4px step (--spacing). */
   --radius-xs: 4px;
@@ -345,7 +345,7 @@ html[data-hatch-view="widget"][data-hatch-size="watch_round"] {
 }
 
 /* An icon's box (20px, or 24px in a round button), with the glyph painted at
-   three quarters of it, as the Muse web app and @hatch/muse-ui draw icons:
+   three quarters of it, as the host app draws icons:
    XMDS glyphs fill their viewBox edge to edge. */
 .widget-glyph {
   display: inline-flex;

@@ -271,7 +271,7 @@ export function Tag({ children, tone }: { children: ReactNode; tone?: Tone }) {
 }
 
 /** What an icon slot takes: a glyph from `@space/icons` in a Space whose
- *  template has icons (the Muse template), such as `CheckGlyph` or
+ *  template has icons (the host template), such as `CheckGlyph` or
  *  `PlantWght600Glyph`, or any element, such as an inline <svg>. */
 export type WidgetIcon = IconGlyph | ReactNode;
 
@@ -280,7 +280,7 @@ function isGlyph(icon: WidgetIcon): icon is IconGlyph {
 }
 
 /** An icon in its box, decorative. A glyph is painted at three quarters of
- *  the box (15px in 20, 18px in 24), as the Muse web app and @hatch/muse-ui
+ *  the box (15px in 20, 18px in 24), as the host app
  *  draw them, in the current text color; an element is painted the same
  *  size. The layouts use 20px boxes beside text and 24px in a round button. */
 export function Glyph({ icon, box = 20 }: { icon: WidgetIcon; box?: 20 | 24 }) {
