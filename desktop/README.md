@@ -63,6 +63,9 @@ otherwise `latest.yml` (the auto-update file) fails to upload. If that
 happens, run the workflow once more: the tag and release exist by then,
 so the second run uploads `latest.yml` alongside the installer.
 
+Version 1.0.2 adds the opening splash: the RozKhata mark, name and
+tagline for about a second and a half, then the ledger.
+
 ## Copyright
 
 © 2026 Muhammad Talha. All rights reserved. Signature: RK-MT-2026-001.
