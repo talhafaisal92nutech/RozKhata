@@ -71,6 +71,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontWeight
@@ -225,8 +227,8 @@ fun BrandMark(name: String, brand: String = "", size: Dp = 40.dp, pal: Palette) 
             }
             if (path != null) {
                 Canvas(Modifier.size(size * 0.58f)) {
-                    val scale = this.size.minDimension / 24f
-                    withTransform({ scale(scale, scale, Offset.Zero) }) {
+                    val iconScale = this.size.minDimension / 24f
+                    withTransform({ scale(iconScale, iconScale, Offset.Zero) }) {
                         drawPath(path, parseColour("#" + icon.hex, Color(0xFF333333)))
                     }
                 }
@@ -380,6 +382,11 @@ fun ConfirmDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+@Composable
+fun PrimaryButton(pal: Palette, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    PrimaryButton(pal, label, onClick, modifier)
 }
 
 @Composable
