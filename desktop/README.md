@@ -59,7 +59,9 @@ Actions workflow on a Windows runner. Bump `version` in
 `desktop/package.json` for every release, and create the matching
 `v<version>` tag on GitHub before pushing the bump — the publisher
 uploads to a published release, which needs the tag to exist first,
-otherwise `latest.yml` (the auto-update file) fails to upload.
+otherwise `latest.yml` (the auto-update file) fails to upload. If that
+happens, run the workflow once more: the tag and release exist by then,
+so the second run uploads `latest.yml` alongside the installer.
 
 ## Copyright
 
