@@ -24,8 +24,13 @@ await build({
 });
 
 execFileSync(
-  path.join(root, "node_modules/.bin/tailwindcss"),
-  ["-i", path.join(root, "src/theme.css"), "-o", path.join(out, "renderer.css"), "--minify"],
+  process.execPath,
+  [
+    path.join(root, "node_modules/@tailwindcss/cli/dist/index.mjs"),
+    "-i", path.join(root, "src/theme.css"),
+    "-o", path.join(out, "renderer.css"),
+    "--minify",
+  ],
   { stdio: "inherit", cwd: root },
 );
 
