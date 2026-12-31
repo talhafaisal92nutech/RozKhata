@@ -1,0 +1,41 @@
+# RozKhata Android — © 2026 Muhammad Talha. All rights reserved. RK-MT-2026-001
+# Builds the native Kotlin APK on a Linux runner. The APK is unsigned
+# here (the signing key never enters CI); it is signed locally with the
+# release key and attached to the GitHub Release as
+# RozKhata-Android-<version>.apk, which the app's update check reads.
+name: Release RozKhata Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/release-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build release APK
+        run: gradle assembleRelease --console=plain
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RozKhata-Android-unsigned
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
