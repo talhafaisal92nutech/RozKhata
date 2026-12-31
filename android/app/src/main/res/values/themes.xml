@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RozKhata — © 2026 Muhammad Talha. RK-MT-2026-001. -->
+<resources>
+    <style name="Theme.RozKhata" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#ECDFC4</item>
+        <item name="android:statusBarColor">#0847B4</item>
+        <item name="android:navigationBarColor">#ECDFC4</item>
+    </style>
+</resources>
