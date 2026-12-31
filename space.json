@@ -1,0 +1,13 @@
+{
+  "description": "RozKhata expense tracker for any user, cash and online accounts, budgets, subscriptions, loans and reports.",
+  "entry": "client/dist/index.html",
+  "name": "RozKhata General",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "rozkhata-general",
+  "targets": [
+    "mobile",
+    "desktop",
+    "widget"
+  ]
+}

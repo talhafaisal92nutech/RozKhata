@@ -1,0 +1,145 @@
+/* RozKhata — Roz ka hisaab, saaf nazar. © 2026 Muhammad Talha. All rights reserved. Signature: RK-MT-2026-001. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+  --text-4xl: 36px; --text-4xl--line-height: 40px;
+  --text-5xl: 44px; --text-5xl--line-height: 48px;
+}
+
+/* Khata-app colours: strong blue header, half-white cream page,
+   white cards standing out on it, green for money in, red for
+   money out. Nothing else shouts. */
+:root {
+  color-scheme: light;
+  --bg: #ecdfc4;
+  --surface: #fffdf6;
+  --surface-alt: #e8d7b4;
+  --text: #0b1120;
+  --dim: #27324a;
+  --border: #a98f5f;
+  --accent: #0847b4;
+  --on-accent: #ffffff;
+  --action: #0847b4;
+  --on-action: #ffffff;
+  --header: #0847b4;
+  --red: #b01e12;
+  --green: #08663f;
+  --amber: #7a4d00;
+  --blue: #0847b4;
+  --radius: 14px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-alt);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+
+html, body { min-height: 100%; }
+.hatch-space-root, [data-generated-space-root] { background: transparent !important; }
+body {
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.font-display { font-family: "IBM Plex Sans", system-ui, sans-serif; letter-spacing: -0.01em; }
+.money {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  color: inherit;
+}
+h1, h2, h3 { font-weight: 800; color: var(--text); }
+body { font-weight: 500; }
+
+/* White clean card, like the list rows in a khata app. */
+.ledger {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 3px 10px rgba(84, 62, 24, 0.22);
+}
+/* The main balance panel: solid blue, with frosted glass boxes inside it. */
+.glass-hero {
+  background: var(--header);
+  border: 1px solid var(--header);
+  border-radius: var(--radius);
+  color: var(--on-header, #ffffff);
+  box-shadow: 0 8px 22px rgba(10, 88, 202, 0.28);
+}
+.glass-hero .text-\[var\(--dim\)\] { color: color-mix(in srgb, var(--on-header, #ffffff) 90%, transparent) !important; }
+.glass-hero .text-\[var\(--red\)\] { color: #ffd9d2 !important; }
+.glass-hero .text-\[var\(--green\)\] { color: #b9f2d4 !important; }
+.glass-chip {
+  background: color-mix(in srgb, var(--header) 68%, #000000);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-radius: 12px;
+
+}
+.ledger-row { border-bottom: 1px solid var(--border); }
+.ledger-row:last-child { border-bottom: none; }
+
+input, select, textarea {
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid #6d5a38;
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  font-size: 16px;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input::placeholder, textarea::placeholder { color: #33405a; opacity: 1; }
+label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  display: block;
+  margin-bottom: 4px;
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+}
+button { transition: background-color 120ms ease, opacity 120ms ease; }
+button:active { opacity: 0.85; }
+.bar-anim { transition: width 400ms ease, height 400ms ease; }
+[role="progressbar"] > div { transition: width 400ms ease; }
+
+[role="dialog"] > div {
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgba(10, 35, 80, 0.3);
+}
+nav[aria-label="Main"].fixed {
+  background: var(--surface) !important;
+  box-shadow: 0 -3px 14px rgba(84, 62, 24, 0.25);
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .glass-hero { background: #fff; color: #000; border-color: #999; box-shadow: none; }
+  .glass-hero .text-\[var\(--dim\)\] { color: #444 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* Real open-source line icons (Lucide, MIT): one stroke weight everywhere. */
+.lucide { stroke-width: 1.9; flex-shrink: 0; }

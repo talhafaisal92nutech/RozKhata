@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules/
+client/dist/
+server/dist/
+.bun-cache/
+*.tsbuildinfo
+
+# Local data — a ledger must never be committed
+app.db
+app.db-shm
+app.db-wal
+*.db
+*.db-shm
+*.db-wal
+blobs/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Tooling / OS
+audits/
+.space-build/
+.harness/
+.DS_Store
