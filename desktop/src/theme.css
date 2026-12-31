@@ -142,3 +142,72 @@ nav[aria-label="Main"].fixed {
 
 /* Real open-source line icons (Lucide, MIT): one stroke weight everywhere. */
 .lucide { stroke-width: 1.9; flex-shrink: 0; }
+
+/* Opening splash: cream page, the mark opens like a khata, name and
+   tagline rise, one thin blue line fills. Flat colours only. */
+.rk-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  transition: opacity 300ms ease;
+}
+.rk-splash-leaving { opacity: 0; pointer-events: none; }
+.rk-splash-mark {
+  animation: rk-splash-open 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  filter: drop-shadow(0 10px 18px rgba(11, 17, 32, 0.22));
+}
+.rk-splash-name {
+  margin-top: 22px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  animation: rk-splash-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+.rk-splash-tagline {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--dim);
+  animation: rk-splash-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+.rk-splash-line {
+  margin-top: 26px;
+  width: 132px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  animation: rk-splash-rise 400ms ease 460ms both;
+}
+.rk-splash-line span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: rk-splash-fill 820ms cubic-bezier(0.65, 0, 0.35, 1) 460ms both;
+}
+@keyframes rk-splash-open {
+  from { opacity: 0; transform: scale(0.78) rotate(-3deg) translateY(14px); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: scale(1) rotate(0deg) translateY(0); }
+}
+@keyframes rk-splash-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rk-splash-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-splash-mark, .rk-splash-name, .rk-splash-tagline,
+  .rk-splash-line, .rk-splash-line span { animation: none; }
+}
