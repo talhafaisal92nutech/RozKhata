@@ -15,12 +15,15 @@ export interface Bill { id: string; name: string; amount: number; due: string; a
 export interface Goal { id: string; name: string; target: number; saved: number; deadline: string; }
 export interface Repayment { id: string; amount: number; date: string; account: string; note: string; }
 export interface Loan { id: string; person: string; amount: number; direction: "lent" | "borrowed"; date: string; due: string; settled: boolean; note: string; account?: string; repayments?: Repayment[]; }
-/* Udhaar maths: kitna wapas aaya, kitna baqi. A loan is settled when
-   the baqi reaches zero (or it was marked settled before repayments
+/* Loan maths: how much came back, how much is left. A loan is settled when
+   the amount left reaches zero (or it was marked settled before repayments
    existed). Loans are never counted as normal expense/income. */
 export const loanRepaid = (l: Loan) => (l.repayments ?? []).reduce((a, r) => a + r.amount, 0);
 export const loanOutstanding = (l: Loan) => l.settled && !(l.repayments?.length) ? 0 : Math.max(0, l.amount - loanRepaid(l));
 export const loanSettled = (l: Loan) => loanOutstanding(l) <= 0;
+/* Taken/given and returned on the same day: settled automatically,
+   nothing left, in both loan sections. */
+export const loanSameDaySettled = (l: Loan) => loanSettled(l) && (l.repayments ?? []).some((r) => r.date === l.date);
 export interface Settings {
   profileName: string; workspaceName: string; income: number; dailyLimit: number;
   currency: string; bankKeep: number; cashWithdraw: number; filer: boolean;
@@ -187,7 +190,7 @@ export function monthMath(ctx: Ctx) {
   const subsLine = Math.max(subsHigh, subsActual);
   const reserveUntil = (() => { const d = new Date(`${todayISO()}T00:00:00`); d.setDate(d.getDate() + 31); return d.toISOString().slice(0, 10); })();
   const billsDue = state.bills.filter((b) => !b.paid && (monthOf(b.due) === month || (month === monthOf(todayISO()) && b.due > `${month}-31` && b.due <= reserveUntil)));
-  const billsUnpaid = billsDue.filter((b) => inMainCurrency(st, b.account)).reduce((a, b) => a + b.amount, 0);
+  const billsUnpaid = billsDue.filter((b) => !b.name.toLowerCase().includes("mess") && inMainCurrency(st, b.account)).reduce((a, b) => a + b.amount, 0);
   // Mess: the advance is money already paid out, so it counts in the
   // balance. The unpaid remainder counts too, unless an unpaid mess bill
   // already reserves it (then the bill line counts it, once) or the month
@@ -197,9 +200,18 @@ export function monthMath(ctx: Ctx) {
   const messTotal = Math.max(messLogged, messRecord?.total ?? 0);
   const messAdvance = messRecord?.advance ?? 0;
   const messDue = Math.max(0, messTotal - messAdvance);
-  const messBillsUnpaid = billsDue.filter((b) => b.name.toLowerCase().includes("mess") && inMainCurrency(st, b.account))
-    .reduce((a, b) => a + b.amount, 0);
-  const messAdvanceOut = messAdvance + (messRecord?.paid ? 0 : Math.max(0, messDue - messBillsUnpaid));
+  // Mess only adds up during the month it is eaten: the unpaid total is
+  // NOT taken out of that month's budget and does not show as taken out.
+  // Only an advance already paid out counts. At the start of next month
+  // total minus advance shows as payable (messPayable), and paying it
+  // writes one payment entry in the payment month, so it is cut once.
+  const messAdvanceOut = messAdvance;
+  const messPayable = state.messMonths
+    .filter((x) => x.month < month && !x.paid)
+    .reduce((sum, x) => {
+      const logged = state.messMeals.filter((m) => monthOf(m.date) === x.month).reduce((t, m) => t + m.price, 0);
+      return sum + Math.max(0, Math.max(logged, x.total) - x.advance);
+    }, 0);
   const messAdvanceCash = isCashAccount(messRecord?.advanceAccount ?? "Cash") ? messAdvance : 0;
   const messAdvanceOnline = messAdvance - messAdvanceCash;
   const laundryTotal = state.laundry.filter((l) => monthOf(l.date) === month)
@@ -217,7 +229,7 @@ export function monthMath(ctx: Ctx) {
   const cashSpent = expenses.filter((t) => isCashAccount(t.account)).reduce((a, t) => a + t.amount, 0);
   const onlineSpent = expenses.filter((t) => !isCashAccount(t.account)).reduce((a, t) => a + t.amount, 0);
   const cashBills = billsDue.filter((b) => b.account === "Cash").reduce((a, b) => a + b.amount, 0);
-  // Cash udhaar moves cash in hand but is not spending/income.
+  // Cash loans move cash in hand but is not spending/income.
   const cashLoanNet = state.loans.reduce((net, l) => {
     let n = net;
     if (monthOf(l.date) === month && isCashAccount(l.account ?? "Cash")) {
@@ -234,11 +246,11 @@ export function monthMath(ctx: Ctx) {
   // two screens can never disagree.
   const catSpent = (name: string): number => {
     if (name === "Subscriptions") return subsLine;
-    if (name === "Mess") return messTotal;
+    if (name === "Mess") return expenses.filter((t) => t.category === "Mess").reduce((a, t) => a + t.amount, 0); // only mess paid, not mess eaten
     if (name === "Laundry") return laundryTotal;
     return expenses.filter((t) => t.category === name).reduce((a, t) => a + t.amount, 0);
   };
-  return { txs, incomeTx, expenses, subsActual, spentOther, subsBase, subsLow, subsHigh, subsLine, billsDue, billsUnpaid, income, totalOut, remaining, dim, dayOfMonth, daysLeft, safeToday, cashSpent, onlineSpent, cashBills, cashLoanNet, isCurrent, messRecord, messTotal, messAdvance, messDue, messAdvanceOut, messAdvanceCash, messAdvanceOnline, laundryTotal, catSpent };
+  return { txs, incomeTx, expenses, subsActual, spentOther, subsBase, subsLow, subsHigh, subsLine, billsDue, billsUnpaid, income, totalOut, remaining, dim, dayOfMonth, daysLeft, safeToday, cashSpent, onlineSpent, cashBills, cashLoanNet, isCurrent, messRecord, messTotal, messAdvance, messDue, messAdvanceOut, messPayable, messAdvanceCash, messAdvanceOnline, laundryTotal, catSpent };
 }
 
 

@@ -3,10 +3,9 @@
 **Roz ka hisaab, saaf nazar.** The Windows desktop app for RozKhata, by
 **Muhammad Talha**.
 
-Cash and online accounts, budgets, subscriptions with brand logos, bills,
-calendar, reports with real charts, person-wise loan (udhaar) tracking,
-optional mess and laundry trackers, colour customisation, backup and
-restore. Manual entry; the app does not connect to your bank.
+Cash and online accounts, mess, subscriptions with brand logos,
+calendar, reports with real charts, loans (money I took / money I gave),
+colour customisation, backup and restore. Manual entry; the app does not connect to your bank.
 
 ## Install
 
@@ -63,11 +62,12 @@ otherwise `latest.yml` (the auto-update file) fails to upload. If that
 happens, run the workflow once more: the tag and release exist by then,
 so the second run uploads `latest.yml` alongside the installer.
 
-Version 1.0.3 puts udhaar in two clear sections — "Main ne kis se liya"
-(money to give back) and "Main ne kis ko diya" (money to get back), each
-with its own total and baqi — and makes the Cash or Online choice
-required when adding an entry, with cash and online spending totals on
-the dashboard. Version 1.0.2 added the opening splash.
+Version 1.0.4 is simple and in easy English: loans are "Money I took" and
+"Money I gave", a loan returned the same day shows settled by itself,
+mess meals only add up during the month and are paid at the start of
+next month (taken out once, when paid), and extra screens were removed.
+Version 1.0.3 made the Cash or Online choice required when adding an
+entry. Version 1.0.2 added the opening splash.
 
 ## Copyright
 

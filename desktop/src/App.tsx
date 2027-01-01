@@ -14,7 +14,7 @@ import { Bar as RBar, BarChart, CartesianGrid, Cell, LabelList, Legend, Referenc
 import { ACCOUNT_GROUPS, BrandMark, CURRENCIES, matchBrand, matchBrandStrict } from "./brands";
 import {
   accountCurrency, blankState, daysInMonth, findDuplicates, fmtDate, inMainCurrency, isCashAccount,
-  contrast, DEFAULT_THEME, loanOutstanding, loanRepaid, loanSettled, monthLabel, monthMath, monthOf, newTx, payMode, readableOn, THEME_PRESETS, themeVars,
+  contrast, DEFAULT_THEME, loanOutstanding, loanRepaid, loanSameDaySettled, loanSettled, monthLabel, monthMath, monthOf, newTx, payMode, readableOn, THEME_PRESETS, themeVars,
   normalize, shiftMonth, subEst, todayISO, uid,
   type Bill, type Category, type Ctx, type Goal, type Loan, type Meal,
   type LaundryEntry, type MessMonth, type Repayment, type Settings, type State, type Sub, type ThemeChoice, type Tx, type TxType, type View,
@@ -343,18 +343,12 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 
 const NAV: { id: View; label: string; icon: typeof Home }[] = [
   { id: "dashboard", label: "Dashboard", icon: Home },
-  { id: "today", label: "Today's Spending", icon: Sun },
   { id: "entries", label: "Entries", icon: Receipt },
-  { id: "budgets", label: "Budgets", icon: Wallet },
-  { id: "subscriptions", label: "Subscriptions", icon: Repeat },
   { id: "mess", label: "Mess", icon: UtensilsCrossed },
-  { id: "laundry", label: "Laundry", icon: Shirt },
-  { id: "bills", label: "Bills & Plan", icon: CalendarDays },
+  { id: "subscriptions", label: "Subscriptions", icon: Repeat },
   { id: "calendar", label: "Calendar", icon: BookOpen },
   { id: "reports", label: "Reports", icon: BarChart3 },
-  { id: "goals", label: "Goals & Loans", icon: PiggyBank },
-  { id: "tools", label: "Split Calculator", icon: Split },
-  { id: "help", label: "Guide", icon: CircleHelp },
+  { id: "goals", label: "Loans", icon: HandCoins },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -429,8 +423,8 @@ function AppInner() {
 
   const st = state.settings;
   const money = (n: number) => `${st.currency} ${Math.round(n).toLocaleString()}`;
-  const ctx: Ctx = { state, st, month, setMonth, update, money, askDelete, openEntry: (t) => setEntryDraft(t), go: setView, goDay: (date) => { setReviewDate(date); setView("today"); } };
-  const navItems = NAV.filter((n) => (n.id !== "mess" || st.messEnabled) && (n.id !== "laundry" || st.laundryEnabled));
+  const ctx: Ctx = { state, st, month, setMonth, update, money, askDelete, openEntry: (t) => setEntryDraft(t), go: setView, goDay: () => { setView("entries"); } };
+  const navItems = NAV;
 
   if (!st.setupDone) return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]" style={themeVars(st.theme) as React.CSSProperties}>
@@ -492,30 +486,13 @@ function AppInner() {
             <MonthSwitcher ctx={ctx} />
           </div>
 
-          {!st.guideSeen && view === "dashboard" && (
-            <div className="ledger mt-3 px-6 py-4">
-              <div className="flex items-center gap-3"><Logo size={44} /><p className="font-display text-lg font-bold">Welcome to RozKhata</p></div>
-              <p className="mt-1 text-sm text-[var(--dim)]">Your ledger is ready. Tap <strong>Add</strong> to record any expense, set budgets for the month, and open the Guide any time you are unsure.</p>
-              <div className="mt-3 flex gap-2">
-                <button type="button" className={btnPrimary} onClick={() => setView("help")}>Open the guide</button>
-                <button type="button" className={btnGhost} onClick={() => update((s) => ({ ...s, settings: { ...s.settings, guideSeen: true } }))}>Got it</button>
-              </div>
-            </div>
-          )}
-
           {view === "dashboard" && <Dashboard ctx={ctx} />}
-          {view === "today" && <TodayView key={reviewDate} ctx={ctx} initialDate={reviewDate} />}
           {view === "entries" && <Entries ctx={ctx} />}
-          {view === "budgets" && <Budgets ctx={ctx} />}
           {view === "subscriptions" && <Subscriptions ctx={ctx} />}
           {view === "mess" && <Mess ctx={ctx} />}
-          {view === "laundry" && <Laundry ctx={ctx} />}
-          {view === "bills" && <Bills ctx={ctx} />}
           {view === "calendar" && <CalendarView ctx={ctx} />}
           {view === "reports" && <Reports ctx={ctx} />}
           {view === "goals" && <GoalsLoans ctx={ctx} />}
-          {view === "tools" && <SplitCalc ctx={ctx} />}
-          {view === "help" && <Help ctx={ctx} />}
           {view === "settings" && <SettingsView ctx={ctx} />}
 
           <footer className="mt-10 border-t border-[var(--border)] pt-4 text-center text-xs text-[var(--dim)]">
@@ -529,7 +506,7 @@ function AppInner() {
         <div className="grid grid-cols-5">
           {([
             { id: "dashboard" as View, label: "Home", icon: Home },
-            { id: "today" as View, label: "Today", icon: Sun },
+            { id: "entries" as View, label: "Entries", icon: Receipt },
           ]).map((n) => (
             <button key={n.id} type="button" onClick={() => setView(n.id)} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${view === n.id ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>
               <n.icon size={22} />{n.label}
@@ -541,15 +518,9 @@ function AppInner() {
               <Plus size={30} strokeWidth={2.6} />
             </button>
           </div>
-          {st.laundryEnabled ? (
-            <button type="button" onClick={() => setView("laundry")} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${view === "laundry" ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>
-              <Shirt size={22} />Laundry
+          <button type="button" onClick={() => setView("mess")} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${view === "mess" ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>
+              <UtensilsCrossed size={22} />Mess
             </button>
-          ) : (
-            <button type="button" onClick={() => setView("entries")} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${view === "entries" ? "text-[var(--accent)]" : "text-[var(--dim)]"}`}>
-              <Receipt size={22} />Entries
-            </button>
-          )}
           <button type="button" onClick={() => setMoreOpen(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-[var(--dim)]">
             <ListPlus size={22} />More
           </button>
@@ -661,7 +632,7 @@ function Setup({ ctx }: { ctx: Ctx }) {
       </div>
       <p className="mt-4 text-sm leading-6 text-[var(--dim)]">
         Your own daily ledger. Write a few things once and the app keeps the hisaab:
-        cash and online accounts, budgets, subscriptions, bills and udhaar.
+        cash and online accounts, mess, subscriptions and loans.
         Everything can be changed later in Settings.
       </p>
       <form onSubmit={submit} className="ledger mt-5 grid gap-4 px-6 py-6 sm:grid-cols-2">
@@ -759,8 +730,8 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
   const monthSpent = spentOn((d) => monthOf(d) === ctx.month);
   const yearSpent = spentOn((d) => d.slice(0, 4) === today.slice(0, 4));
   const summary = [
-    { label: "Today", value: todaySpent, go: "today" as View },
-    { label: "This week", value: weekSpent, go: "today" as View },
+    { label: "Today", value: todaySpent, go: "entries" as View },
+    { label: "This week", value: weekSpent, go: "entries" as View },
     { label: monthLabel(ctx.month).split(" ")[0] ?? "This month", value: monthSpent, go: "entries" as View },
     { label: "This year", value: yearSpent, go: "reports" as View },
   ];
@@ -782,10 +753,8 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
       onTap: () => ctx.openEntry({ ...newTx(st), title: "Chai", category: "Food" }) },
     { label: "Transport", tint: "#cfe0fb", color: "#0847b4", sub: lastAmount("Transport") ? `last ${money(lastAmount("Transport") ?? 0)}` : "tap to add", icon: Bus,
       onTap: () => ctx.openEntry({ ...newTx(st), title: "Transport", category: "Transport" }) },
-    ...(st.messEnabled ? [{ label: "Mess", tint: "#c9ecd6", color: "#08663f", sub: messTotal > 0 ? `${money(messTotal)} · ${money(messDue)} to pay` : "log a meal", icon: UtensilsCrossed,
-      onTap: () => ctx.go("mess" as View) }] : []),
-    ...(st.laundryEnabled ? [{ label: "Laundry", tint: "#c4e8e4", color: "#0b5f6e", sub: laundryPieces > 0 ? `${laundryPieces} pcs · ${money(laundryTotal)}` : `${money(st.laundryRate)} per piece`, icon: Shirt,
-      onTap: () => ctx.go("laundry" as View) }] : []),
+    ...[{ label: "Mess", tint: "#c9ecd6", color: "#08663f", sub: messTotal > 0 ? `${money(messTotal)} added` : "log a meal", icon: UtensilsCrossed,
+      onTap: () => ctx.go("mess" as View) }],
     { label: "Add new", tint: "#0847b4", color: "#ffffff", sub: "any expense", icon: Plus,
       onTap: () => ctx.openEntry(newTx(st)) },
   ];
@@ -844,7 +813,7 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
       {(() => {
         const in7 = new Date(`${today}T00:00:00`); in7.setDate(in7.getDate() + 7);
         const in7iso = in7.toISOString().slice(0, 10);
-        const dueBills = state.bills.filter((b) => !b.paid && b.due <= in7iso);
+        const dueBills = state.bills.filter((b) => !b.paid && !b.name.toLowerCase().includes("mess") && b.due <= in7iso);
         const dayNow = Number(today.slice(8, 10));
         const renewing = state.subscriptions.filter((x) => x.active && x.renewalDay !== null &&
           ((x.renewalDay - dayNow + 31) % 31) <= 7);
@@ -881,43 +850,17 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
         </div>
       </Section>
 
-      {/* categories */}
-      <Section title="Categories" sub={`How each part of the ${money(st.income)} is doing in ${monthLabel(ctx.month)}.`}
-        action={<button type="button" className={btnGhost} onClick={() => ctx.go("budgets")}>Budgets</button>}>
-        {state.categories.length === 0
-          ? <Empty text="No categories yet. Add one in Budgets, for example Food or Transport." />
-          : (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-              {state.categories.map((c) => {
-                const spent = catSpent(c.name);
-                const pct = c.limit > 0 ? (spent / c.limit) * 100 : 0;
-                const over = c.limit > 0 && spent > c.limit;
-                return (
-                  <button key={c.id} type="button" onClick={() => ctx.go("budgets")} className="ledger px-4 py-3.5 text-left"
-                    aria-label={`${c.name}: ${money(spent)} of ${money(c.limit)}`}>
-                    <span className="flex items-center gap-2">
-                      <CategoryMark category={c.name} storedIcon={c.icon} tileColor={c.color} />
-                      <span className="text-sm font-bold leading-snug">{c.name}</span>
-                    </span>
-                    <span className={`money mt-2 block text-lg font-bold ${over ? "text-[var(--red)]" : ""}`}>{money(spent)}</span>
-                    <span className="money block text-xs text-[var(--dim)]">of {money(c.limit)}{c.name === "Subscriptions" ? " · est. with tax" : c.name === "Mess" ? " · eaten so far" : c.name === "Laundry" ? " · per piece" : ""}</span>
-                    <span className="mt-2 block"><Bar pct={pct} color={over ? "var(--red)" : c.color} /></span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-      </Section>
-
       {/* month ledger lines */}
-      <Section title="This month's hisaab">
+      <Section title="This month">
         <div className="ledger px-5 sm:px-6">
           {[
             { label: "Monthly income", value: st.income, sign: "", cls: "text-[var(--green)]" },
             ...(m.incomeTx > 0 ? [{ label: "Extra income logged", value: m.incomeTx, sign: "+", cls: "text-[var(--green)]" }] : []),
             { label: "Subscriptions", value: m.subsLine, sign: "−", cls: "text-[var(--red)]" },
-            { label: "Bills to pay", value: m.billsUnpaid, sign: "−", cls: "text-[var(--red)]" },
-            ...(m.messAdvanceOut > 0 ? [{ label: "Mess advance paid / due reserved", value: m.messAdvanceOut, sign: "−", cls: "text-[var(--red)]" }] : []),
+            
+            ...(m.messAdvanceOut > 0 ? [{ label: "Mess advance paid", value: m.messAdvanceOut, sign: "−", cls: "text-[var(--red)]" }] : []),
+            ...(m.messTotal > 0 ? [{ label: "Mess added this month (pay next month)", value: m.messTotal, sign: "", cls: "text-[var(--dim)]" }] : []),
+            ...(m.messPayable > 0 ? [{ label: "Mess to pay now", value: m.messPayable, sign: "", cls: "text-[var(--amber)]" }] : []),
             { label: "Other spending logged", value: m.spentOther, sign: "−", cls: "text-[var(--red)]" },
           ].map((r) => (
             <div key={r.label} className="ledger-row flex items-center justify-between gap-3 py-3">
@@ -933,15 +876,15 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
       </Section>
 
       {/* cash vs bank */}
-      <Section title="Cash kharcha vs Online kharcha" sub={`What left your pocket in ${monthLabel(ctx.month)}, by payment mode.`}>
+      <Section title="Cash spending vs Online spending" sub={`What left your pocket in ${monthLabel(ctx.month)}, by payment mode.`}>
         <div className="grid grid-cols-2 gap-3">
           <div className="ledger px-5 py-4">
-            <p className="flex items-center gap-2 text-sm font-bold"><Wallet size={16} className="text-[var(--green)]" /> Cash kharcha</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><Wallet size={16} className="text-[var(--green)]" /> Cash spending</p>
             <p className="money mt-2 text-2xl font-bold">{money(m.cashSpent)}</p>
             <p className="mt-1 text-xs text-[var(--dim)]">Physical cash entries this month</p>
           </div>
           <div className="ledger px-5 py-4">
-            <p className="flex items-center gap-2 text-sm font-bold"><Landmark size={16} className="text-[var(--accent)]" /> Online kharcha</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><Landmark size={16} className="text-[var(--accent)]" /> Online spending</p>
             <p className="money mt-2 text-2xl font-bold">{money(m.onlineSpent)}</p>
             <p className="mt-1 text-xs text-[var(--dim)]">Bank, wallet and card entries this month</p>
           </div>
@@ -962,7 +905,7 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
           <div className="ledger px-5 py-4 sm:px-6">
             <p className="flex items-center gap-2 text-sm font-extrabold"><Wallet size={17} className="text-[var(--green)]" /> Cash balance</p>
             <p className="money mt-2 text-3xl font-extrabold">{money(cashLeft)}</p>
-            <p className="mt-1 text-sm text-[var(--dim)]">{st.cashWithdraw > 0 ? <>Cash in hand. Withdrawn {money(st.cashWithdraw)} · cash spending logged {money(m.cashSpent)} · cash bills due {money(m.cashBills)}{m.messAdvanceCash > 0 ? ` · mess advance ${money(m.messAdvanceCash)}` : ""}{m.cashLoanNet !== 0 ? ` · cash udhaar net ${money(m.cashLoanNet)} out` : ""}.</> : <>Cash spending logged {money(m.cashSpent)} this month. Set a monthly cash amount in Settings to track cash in hand.</>}</p>
+            <p className="mt-1 text-sm text-[var(--dim)]">{st.cashWithdraw > 0 ? <>Cash in hand. Withdrawn {money(st.cashWithdraw)} · cash spending logged {money(m.cashSpent)} · cash bills due {money(m.cashBills)}{m.messAdvanceCash > 0 ? ` · mess advance ${money(m.messAdvanceCash)}` : ""}{m.cashLoanNet !== 0 ? ` · cash loans net ${money(m.cashLoanNet)} out` : ""}.</> : <>Cash spending logged {money(m.cashSpent)} this month. Set a monthly cash amount in Settings to track cash in hand.</>}</p>
           </div>
           <div className="ledger px-5 py-4 sm:px-6">
             <p className="flex items-center gap-2 text-sm font-extrabold"><Landmark size={17} className="text-[var(--accent)]" /> Online balance</p>
@@ -1046,7 +989,7 @@ function EntryForm({ ctx, initial, onClose }: { ctx: Ctx; initial: Tx; onClose: 
     e.preventDefault();
     if (!draft.title.trim()) { setError("Give the entry a name, like Chai or Rickshaw."); return; }
     if (!(draft.amount > 0)) { setError("Enter an amount above zero."); return; }
-    if (!modeChosen || !draft.account.trim()) { setError("Cash ya Online? Pehle ye chuno."); return; }
+    if (!modeChosen || !draft.account.trim()) { setError("Cash or Online? Choose first."); return; }
     const duplicate = !exists && state.transactions.some((t) =>
       t.title.trim().toLowerCase() === draft.title.trim().toLowerCase() && t.amount === draft.amount && t.date === draft.date);
     if (duplicate && !dupWarned) {
@@ -1084,7 +1027,7 @@ function EntryForm({ ctx, initial, onClose }: { ctx: Ctx; initial: Tx; onClose: 
               {cats.map((c) => <option key={c} value={c}>{c}</option>)}
             </select></div>
           <div className="col-span-2">
-            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Cash ya Online? {draft.type === "transfer" ? "Paisa kahan se gaya" : "Paisa cash laga ya online"} — lazmi chuno</span>
+            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Cash or Online? {draft.type === "transfer" ? "Where did the money go from" : "Did you pay cash or online"} — you must choose</span>
             <ModeToggle account={modeChosen ? draft.account : ""}
               onCash={() => { set({ account: "Cash" }); setModeChosen(true); setError(""); }}
               onOnline={() => { set({ account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" }); setModeChosen(true); setError(""); }} />
@@ -1393,6 +1336,14 @@ function Subscriptions({ ctx }: { ctx: Ctx }) {
 
 function Mess({ ctx }: { ctx: Ctx }) {
   const { state, money } = ctx;
+  if (!ctx.st.messEnabled) return (
+    <Section title="Mess" sub="Meals you eat this month only add up here. Nothing is taken out of this month's budget. You pay at the start of next month.">
+      <div className="ledger px-6 py-5 text-center">
+        <p className="text-sm text-[var(--dim)]">Mess tracker is off.</p>
+        <button type="button" className={`${btnPrimary} mt-3`} onClick={() => ctx.update((s) => ({ ...s, settings: { ...s.settings, messEnabled: true } }), "Mess tracker on")}>Turn on mess tracker</button>
+      </div>
+    </Section>
+  );
   const [meal, setMeal] = useState<Meal>({ id: "", date: todayISO(), type: "Lunch", price: 0, note: "" });
   const [advance, setAdvance] = useState("");
   const [advanceAccount, setAdvanceAccount] = useState("Cash");
@@ -1418,14 +1369,14 @@ function Mess({ ctx }: { ctx: Ctx }) {
     if (!(meal.price > 0)) return;
     const m = { ...meal, id: meal.id || uid() };
     ctx.update((s) => ({ ...s, messMeals: meal.id ? s.messMeals.map((x) => (x.id === m.id ? m : x)) : [m, ...s.messMeals] }),
-      meal.id ? "Meal updated" : "Meal added to mess");
+      meal.id ? "Meal updated" : "Meal added — not taken out of the budget");
     setMeal({ id: "", date: todayISO(), type: "Lunch", price: 0, note: "" });
   };
   const history = [...state.messMonths].sort((a, b) => b.month.localeCompare(a.month));
 
   return (
     <div>
-      <Section title="Mess tracker" sub="Meals eaten this month are totalled and paid at the start of next month.">
+      <Section title="Mess tracker" sub="Meals only add up this month. Nothing is taken out of this month's budget. Pay at the start of next month.">
         <div className="ledger px-6 py-5">
           <p className="text-sm font-semibold text-[var(--dim)]">{monthLabel(ctx.month)} mess</p>
           <div className="mt-2 grid grid-cols-3 gap-3 text-center">
@@ -1434,12 +1385,12 @@ function Mess({ ctx }: { ctx: Ctx }) {
             <div><p className="text-xs font-semibold text-[var(--dim)]">Pay in {nextMonth.split(" ")[0]}</p><p className="money mt-1 text-xl font-bold text-[var(--amber)]">{money(payable)}</p></div>
           </div>
           {record?.note && <p className="mt-3 text-sm text-[var(--dim)]">{record.note}</p>}
-          <p className="mt-2 text-sm text-[var(--dim)]">If the total stays under your advance, nothing more is due. The advance is counted in your balance automatically — do not also log it as an entry.</p>
+          <p className="mt-2 text-sm text-[var(--dim)]">If the total stays under your advance, nothing more is due. Only the advance counts in your balance. The rest is paid next month, then it is taken out once. Do not also log the advance as an entry.</p>
           <div className="mt-4 flex flex-wrap items-end gap-2">
             <div className="min-w-40 flex-1"><label htmlFor="mess-advance">Advance already paid ({ctx.st.currency})</label>
               <input id="mess-advance" type="number" min="0" step="any" value={advance} onChange={(e) => setAdvance(e.target.value)} placeholder={adv ? String(adv) : "0"} /></div>
             <div className="min-w-40 flex-1">
-              <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Advance paid by</span>
+              <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Pay by Cash or Online</span>
               <ModeToggle account={advanceAccount}
                 onCash={() => setAdvanceAccount("Cash")}
                 onOnline={() => setAdvanceAccount(ctx.st.accounts.find((a) => !isCashAccount(a)) ?? "Bank")} />
@@ -1461,7 +1412,7 @@ function Mess({ ctx }: { ctx: Ctx }) {
                     transactions: [{ id: uid(), type: "expense" as TxType, title: `${monthLabel(ctx.month)} mess payment`, amount: payable, date: todayISO(), category: "Mess", account: advanceAccount, toAccount: "", note: "Mess payable settled", tags: "mess", recurring: false }, ...s.transactions],
                   };
                 }, "Mess payment recorded");
-              }}>Mark payable as paid</button>
+              }}>Pay now</button>
             )}
             {record?.paid && <span className="rounded-full border border-[#7fbfa3] bg-[#e1f2e9] px-3 py-1.5 text-sm font-bold text-[#0b5c40]">Paid</span>}
           </div>
@@ -2098,6 +2049,7 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
   const emptyLoan = (): Loan => ({ id: "", person: "", amount: 0, direction: "lent", date: todayISO(), due: "", settled: false, note: "", account: "Cash", repayments: [] });
   const [loan, setLoan] = useState<Loan>(emptyLoan);
   const [loanSearch, setLoanSearch] = useState("");
+  const [returnedOn, setReturnedOn] = useState("");
   const [repayFor, setRepayFor] = useState("");
   const [repay, setRepay] = useState<Repayment>({ id: "", amount: 0, date: todayISO(), account: "Cash", note: "" });
   const [repayError, setRepayError] = useState("");
@@ -2111,9 +2063,11 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
   const submitLoan = (e: FormEvent) => {
     e.preventDefault();
     if (!loan.person.trim() || !(loan.amount > 0)) return;
-    const l: Loan = { ...loan, id: loan.id || uid(), person: loan.person.trim(), account: loan.account ?? "Cash", repayments: loan.repayments ?? [] };
+    const autoReturn: Repayment[] = returnedOn && !(loan.repayments?.length)
+      ? [{ id: uid(), amount: loan.amount, date: returnedOn, account: loan.account ?? "Cash", note: "Returned" }] : (loan.repayments ?? []);
+    const l: Loan = { ...loan, id: loan.id || uid(), person: loan.person.trim(), account: loan.account ?? "Cash", repayments: autoReturn, settled: loanOutstanding({ ...loan, repayments: autoReturn }) <= 0 };
     ctx.update((s) => ({ ...s, loans: loan.id ? s.loans.map((x) => (x.id === l.id ? l : x)) : [...s.loans, l] }), loan.id ? "Loan updated" : "Loan recorded");
-    setLoan(emptyLoan());
+    setLoan(emptyLoan()); setReturnedOn("");
   };
   const owedToMe = state.loans.filter((l) => l.direction === "lent").reduce((a, l) => a + loanOutstanding(l), 0);
   const iOwe = state.loans.filter((l) => l.direction === "borrowed").reduce((a, l) => a + loanOutstanding(l), 0);
@@ -2141,15 +2095,15 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
     })
     .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
   const submitRepay = (l: Loan) => {
-    if (!(repay.amount > 0)) { setRepayError("Kitna wapas aaya? Amount likho."); return; }
-    if (repay.amount > loanOutstanding(l)) { setRepayError(`Baqi sirf ${money(loanOutstanding(l))} hai, us se zyada wapas nahi ho sakta.`); return; }
+    if (!(repay.amount > 0)) { setRepayError("How much came back? Write the amount."); return; }
+    if (repay.amount > loanOutstanding(l)) { setRepayError(`Only ${money(loanOutstanding(l))} is left, you cannot return more than that.`); return; }
     const r: Repayment = { ...repay, id: uid() };
     ctx.update((s) => ({
       ...s,
       loans: s.loans.map((x) => x.id === l.id
         ? { ...x, repayments: [...(x.repayments ?? []), r], settled: loanOutstanding({ ...x, repayments: [...(x.repayments ?? []), r] }) <= 0 }
         : x),
-    }), loanOutstanding(l) - repay.amount <= 0 ? `Settled — ${l.person} ka hisaab barabar` : "Repayment recorded");
+    }), loanOutstanding(l) - repay.amount <= 0 ? `Settled — all clear with ${l.person}` : "Repayment recorded");
     setRepayFor(""); setRepay({ id: "", amount: 0, date: todayISO(), account: "Cash", note: "" }); setRepayError("");
   };
   const renderLoan = (person: { name: string }, l: Loan) => {
@@ -2162,7 +2116,7 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">
             {l.direction === "lent" ? `You gave ${money(l.amount)}` : `You took ${money(l.amount)}`}
-            {settled && <span className="ml-2 rounded-full bg-[#c9ecd6] px-2 py-0.5 text-[11px] font-extrabold text-[#08663f]">Settled</span>}
+            {settled && <span className="ml-2 rounded-full bg-[#c9ecd6] px-2 py-0.5 text-[11px] font-extrabold text-[#08663f]">{loanSameDaySettled(l) ? "Settled — returned the same day, nothing left" : "Settled"}</span>}
           </p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--dim)]">
             <span>{fmtDate(l.date)}</span>
@@ -2173,8 +2127,8 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
             {l.note && <span className="inline-flex items-center gap-1">· {matchBrandStrict(l.note) && <BrandMark name={l.note} size={15} />}{l.note}</span>}
           </p>
           <p className="money mt-1 text-sm">
-            Wapas aaya <strong className="text-[var(--green)]">{money(repaid)}</strong>
-            {" · "}Baqi <strong className={baqi > 0 ? "text-[var(--red)]" : "text-[var(--green)]"}>{money(baqi)}</strong>
+            Got back <strong className="text-[var(--green)]">{money(repaid)}</strong>
+            {" · "}Left <strong className={baqi > 0 ? "text-[var(--red)]" : "text-[var(--green)]"}>{money(baqi)}</strong>
           </p>
           {l.amount > 0 && <div className="mt-1.5"><Bar pct={(repaid / l.amount) * 100} label={`Repaid to ${person.name}`} color="var(--green)" /></div>}
         </div>
@@ -2189,13 +2143,13 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
       )}
       {repayFor === l.id && (
         <div className="mt-3 grid gap-2 border-t border-[var(--border)] pt-3 sm:grid-cols-2">
-          <div><label htmlFor={`repay-amount-${l.id}`}>Kitna wapas aaya ({st.currency})</label>
+          <div><label htmlFor={`repay-amount-${l.id}`}>How much came back ({st.currency})</label>
             <input id={`repay-amount-${l.id}`} type="number" min="0" step="any" value={repay.amount || ""}
               onChange={(e) => setRepay({ ...repay, amount: Number(e.target.value) })} placeholder={String(baqi)} /></div>
           <div><label htmlFor={`repay-date-${l.id}`}>Date</label>
             <input id={`repay-date-${l.id}`} type="date" value={repay.date} onChange={(e) => setRepay({ ...repay, date: e.target.value })} /></div>
           <div className="sm:col-span-2">
-            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Wapas kis mein aaya</span>
+            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Returned by Cash or Online</span>
             <ModeToggle account={repay.account}
               onCash={() => setRepay({ ...repay, account: "Cash" })}
               onOnline={() => setRepay({ ...repay, account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" })} />
@@ -2218,55 +2172,18 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
   };
   return (
     <div>
-      <Section title="Savings goals" sub="Name it, set the target, and add to it whenever you save.">
-        <div className="flex flex-col gap-3">
-          {state.goals.map((g) => {
-            const pct = g.target > 0 ? (g.saved / g.target) * 100 : 0;
-            return (
-              <div key={g.id} className="ledger px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <IconBadge icon={Target} />
-                  <p className="flex-1 font-semibold">{g.name}{g.deadline ? <span className="text-sm font-normal text-[var(--dim)]"> · by {fmtDate(g.deadline)}</span> : ""}</p>
-                  <p className="money text-sm"><strong>{money(g.saved)}</strong> <span className="text-[var(--dim)]">of {money(g.target)}</span></p>
-                  <button type="button" aria-label={`Edit goal ${g.name}`} className="p-1.5 text-[var(--dim)]" onClick={() => setGoal(g)}><Pencil size={16} /></button>
-                  <button type="button" aria-label={`Delete goal ${g.name}`} className="p-1.5 text-[var(--dim)]"
-                    onClick={() => ctx.askDelete(`Delete the goal "${g.name}"?`, () => ctx.update((s) => ({ ...s, goals: s.goals.filter((x) => x.id !== g.id) }), "Goal deleted"))}><Trash2 size={16} /></button>
-                </div>
-                <div className="mt-2.5"><Bar pct={pct} color="var(--green)" /></div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <p className="text-xs font-semibold text-[var(--dim)]">{Math.round(pct)}% saved · {money(Math.max(0, g.target - g.saved))} to go</p>
-                  {[500, 1000].map((amt) => (
-                    <button key={amt} type="button" className={btnGhost} onClick={() =>
-                      ctx.update((s) => ({ ...s, goals: s.goals.map((x) => (x.id === g.id ? { ...x, saved: x.saved + amt } : x)) }), `${money(amt)} added to ${g.name}`)}>
-                      +{money(amt)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          {state.goals.length === 0 && <Empty text="No goals yet. If you are saving for something, name it below and add to it when you can." />}
-        </div>
-        <form onSubmit={submitGoal} className="ledger mt-3 grid gap-3 px-6 py-4 sm:grid-cols-4 sm:items-end">
-          <div><label htmlFor="goal-name">Goal name</label><input id="goal-name" value={goal.name} onChange={(e) => setGoal({ ...goal, name: e.target.value })} placeholder="e.g. New phone" /></div>
-          <div><label htmlFor="goal-target">Target ({ctx.st.currency})</label><input id="goal-target" type="number" min="0" step="any" value={goal.target || ""} onChange={(e) => setGoal({ ...goal, target: Number(e.target.value) })} placeholder="50000" /></div>
-          <div><label htmlFor="goal-saved">Already saved</label><input id="goal-saved" type="number" min="0" step="any" value={goal.saved || ""} onChange={(e) => setGoal({ ...goal, saved: Number(e.target.value) })} placeholder="0" /></div>
-          <button type="submit" className={btnPrimary}>{goal.id ? "Save goal" : "Add goal"}</button>
-        </form>
-      </Section>
-
-      <Section title="Udhaar" sub="Do saaf khane: main ne kis se liya, aur main ne kis ko diya. Loan money is not counted as normal expense or income, but Cash udhaar does move your cash in hand.">
+      <Section title="Loans" sub="Two clear sections: money I took, and money I gave. Loan money is not normal spending or income, but cash loans do move your cash in hand.">
         <div className="ledger px-6 py-4">
           <div className="grid grid-cols-2 gap-3 text-center">
             <div>
-              <p className="text-xs font-bold text-[var(--dim)]">Mujhe lene hain</p>
+              <p className="text-xs font-bold text-[var(--dim)]">Money I gave — left to get back</p>
               <p className="money mt-1 text-2xl font-extrabold text-[var(--green)]">{money(owedToMe)}</p>
-              <p className="text-xs text-[var(--dim)]">people owe you, baqi total</p>
+              <p className="text-xs text-[var(--dim)]">people owe you</p>
             </div>
             <div>
-              <p className="text-xs font-bold text-[var(--dim)]">Mujhe dene hain</p>
+              <p className="text-xs font-bold text-[var(--dim)]">Money I took — left to give back</p>
               <p className="money mt-1 text-2xl font-extrabold text-[var(--red)]">{money(iOwe)}</p>
-              <p className="text-xs text-[var(--dim)]">you owe people, baqi total</p>
+              <p className="text-xs text-[var(--dim)]">you owe people</p>
             </div>
           </div>
           {dueSoon.length > 0 && (
@@ -2275,7 +2192,7 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
               <ul className="mt-1 text-sm">
                 {dueSoon.map((l) => (
                   <li key={l.id}>
-                    {l.direction === "lent" ? `${l.person} ko ${money(loanOutstanding(l))} wapas karne hain` : `Tumhein ${l.person} ko ${money(loanOutstanding(l))} dene hain`}
+                    {l.direction === "lent" ? `${l.person} has to give back ${money(loanOutstanding(l))}` : `You have to give ${l.person} ${money(loanOutstanding(l))}`}
                     {" — "}{l.due < today ? <strong className="text-[var(--red)]">overdue since {fmtDate(l.due)}</strong> : `due ${fmtDate(l.due)}`}
                   </li>
                 ))}
@@ -2289,50 +2206,50 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
 
-        {/* Udhaar ke do saaf khane: kis se liya, kis ko diya */}
+        {/* Two clear loan sections: money I took, money I gave */}
         {([
-          { dir: "borrowed" as const, title: "Main ne kis se liya", sub: "Ye paisa mujhe wapas dena hai", baqiLabel: "Baqi dena", kulLabel: "Kul liya", wapasLabel: "Wapas diya", cls: "text-[var(--red)]", empty: "Is khane mein kuch nahi. Kisi se udhaar liya ho to neeche likho." },
-          { dir: "lent" as const, title: "Main ne kis ko diya", sub: "Ye paisa mujhe wapas lena hai", baqiLabel: "Baqi lena", kulLabel: "Kul diya", wapasLabel: "Wapas aaya", cls: "text-[var(--green)]", empty: "Is khane mein kuch nahi. Kisi ko udhaar diya ho to neeche likho." },
-        ]).map((khana) => {
-          const loans = state.loans.filter((l) => l.direction === khana.dir
+          { dir: "borrowed" as const, title: "Money I took", sub: "I have to give this back", leftLabel: "Left to give back", totalLabel: "Total taken", backLabel: "Given back", cls: "text-[var(--red)]", empty: "Nothing here. If you took money from someone, write it below." },
+          { dir: "lent" as const, title: "Money I gave", sub: "I have to get this back", leftLabel: "Left to get back", totalLabel: "Total given", backLabel: "Got back", cls: "text-[var(--green)]", empty: "Nothing here. If you gave money to someone, write it below." },
+        ]).map((section) => {
+          const loans = state.loans.filter((l) => l.direction === section.dir
             && (!loanSearch.trim() || l.person.toLowerCase().includes(loanSearch.trim().toLowerCase())));
-          const kul = loans.reduce((a, l) => a + l.amount, 0);
-          const wapas = loans.reduce((a, l) => a + loanRepaid(l), 0);
+          const total = loans.reduce((a, l) => a + l.amount, 0);
+          const back = loans.reduce((a, l) => a + loanRepaid(l), 0);
           const baqi = loans.reduce((a, l) => a + loanOutstanding(l), 0);
           const bande = people
-            .map((person) => ({ ...person, loans: person.loans.filter((l) => l.direction === khana.dir) }))
+            .map((person) => ({ ...person, loans: person.loans.filter((l) => l.direction === section.dir) }))
             .filter((person) => person.loans.length > 0);
           return (
-            <div key={khana.dir} className="mt-3">
+            <div key={section.dir} className="mt-3">
               <div className="ledger px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <p className="font-display text-lg font-extrabold">{khana.title}</p>
-                    <p className="text-sm font-semibold text-[var(--dim)]">{khana.sub} · {loans.length} {loans.length === 1 ? "entry" : "entries"}</p>
+                    <p className="font-display text-lg font-extrabold">{section.title}</p>
+                    <p className="text-sm font-semibold text-[var(--dim)]">{section.sub} · {loans.length} {loans.length === 1 ? "entry" : "entries"}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-bold text-[var(--dim)]">{khana.baqiLabel}</p>
-                    <p className={`money text-2xl font-extrabold ${khana.cls}`}>{money(baqi)}</p>
+                    <p className="text-xs font-bold text-[var(--dim)]">{section.leftLabel}</p>
+                    <p className={`money text-2xl font-extrabold ${section.cls}`}>{money(baqi)}</p>
                   </div>
                 </div>
-                <p className="money mt-2 text-sm text-[var(--dim)]">{khana.kulLabel} <strong className="text-[var(--text)]">{money(kul)}</strong> · {khana.wapasLabel} <strong className="text-[var(--text)]">{money(wapas)}</strong> · {khana.baqiLabel} <strong className={khana.cls}>{money(baqi)}</strong></p>
+                <p className="money mt-2 text-sm text-[var(--dim)]">{section.totalLabel} <strong className="text-[var(--text)]">{money(total)}</strong> · {section.backLabel} <strong className="text-[var(--text)]">{money(back)}</strong> · {section.leftLabel} <strong className={section.cls}>{money(baqi)}</strong></p>
               </div>
               <div className="mt-3 flex flex-col gap-3">
                 {bande.map((person) => {
-                  const personBaqi = person.loans.reduce((a, l) => a + loanOutstanding(l), 0);
+                  const personLeft = person.loans.reduce((a, l) => a + loanOutstanding(l), 0);
                   return (
-                    <div key={`${khana.dir}-${person.name}`} className="ledger px-5 py-4 sm:px-6">
+                    <div key={`${section.dir}-${person.name}`} className="ledger px-5 py-4 sm:px-6">
                       <div className="flex items-center gap-3">
                         <BrandMark name={person.name} size={44} />
                         <div className="min-w-0 flex-1">
                           <p className="font-display text-lg font-bold">{person.name}</p>
                           <p className="text-sm font-semibold text-[var(--dim)]">
-                            {personBaqi > 0
-                              ? khana.dir === "borrowed" ? `${person.name} ko dene hain` : `${person.name} ne dene hain`
-                              : "Hisaab barabar · settled"}
+                            {personLeft > 0
+                              ? section.dir === "borrowed" ? `You have to give ${person.name}` : `${person.name} has to give you`
+                              : "All clear · settled"}
                           </p>
                         </div>
-                        <p className={`money text-xl font-extrabold ${personBaqi > 0 ? khana.cls : "text-[var(--dim)]"}`}>{money(personBaqi)}</p>
+                        <p className={`money text-xl font-extrabold ${personLeft > 0 ? section.cls : "text-[var(--dim)]"}`}>{money(personLeft)}</p>
                       </div>
                       <div className="mt-3 flex flex-col gap-2">
                         {person.loans.map((l) => renderLoan(person, l))}
@@ -2340,7 +2257,7 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
                     </div>
                   );
                 })}
-                {loans.length === 0 && <Empty text={khana.empty} />}
+                {loans.length === 0 && <Empty text={section.empty} />}
               </div>
             </div>
           );
@@ -2359,17 +2276,20 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
             <input id="loan-amount" type="number" min="0" step="any" value={loan.amount || ""} onChange={(e) => setLoan({ ...loan, amount: Number(e.target.value) })} placeholder="optional" /></div>
           <div><label htmlFor="loan-dir">Direction</label>
             <select id="loan-dir" value={loan.direction} onChange={(e) => setLoan({ ...loan, direction: e.target.value as Loan["direction"] })}>
-              <option value="lent">Main ne diya — kis ko diya wale khane mein</option>
-              <option value="borrowed">Main ne liya — kis se liya wale khane mein</option>
+              <option value="lent">I gave money</option>
+              <option value="borrowed">I took money</option>
             </select></div>
           <div><label htmlFor="loan-date">Date</label>
             <input id="loan-date" type="date" value={loan.date} onChange={(e) => setLoan({ ...loan, date: e.target.value })} /></div>
           <div><label htmlFor="loan-due">Due back (optional, for reminder)</label>
             <input id="loan-due" type="date" value={loan.due} onChange={(e) => setLoan({ ...loan, due: e.target.value })} /></div>
+          <div><label htmlFor="loan-returned">Returned on (optional)</label>
+            <input id="loan-returned" type="date" value={returnedOn} onChange={(e) => setReturnedOn(e.target.value)} />
+            <p className="mt-1 text-xs text-[var(--dim)]">If it came back the same day, pick that date and it shows settled by itself.</p></div>
           <div><label htmlFor="loan-note">Reason (optional)</label>
             <input id="loan-note" value={loan.note} onChange={(e) => setLoan({ ...loan, note: e.target.value })} placeholder="e.g. hostel fees, emergency" /></div>
           <div className="sm:col-span-2">
-            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Cash ya Online</span>
+            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Cash or Online</span>
             <ModeToggle account={loan.account ?? "Cash"}
               onCash={() => setLoan({ ...loan, account: "Cash" })}
               onOnline={() => setLoan({ ...loan, account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" })} />
