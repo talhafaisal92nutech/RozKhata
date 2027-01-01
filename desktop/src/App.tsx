@@ -312,16 +312,16 @@ function AccountPicker({ ctx, id, label, value, onChange, onlineOnly = false }: 
 function ModeToggle({ account, onCash, onOnline }: {
   account: string; onCash: () => void; onOnline: () => void;
 }) {
-  const mode = payMode(account);
+  const mode = account.trim() ? payMode(account) : null;
   const cls = (active: boolean) =>
-    `flex-1 rounded-lg border px-3 py-2.5 text-sm font-bold ${active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-[var(--border)] bg-[var(--surface)]"}`;
+    `flex-1 rounded-lg border-2 px-3 py-3.5 text-base font-extrabold ${active ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]" : "border-[var(--border)] bg-[var(--surface)]"}`;
   return (
     <div className="flex gap-2" role="group" aria-label="Payment mode">
       <button type="button" aria-pressed={mode === "Cash"} className={cls(mode === "Cash")} onClick={onCash}>
-        <Wallet size={15} className="mr-1.5 inline" />Cash
+        <Wallet size={18} className="mr-1.5 inline" />Cash
       </button>
       <button type="button" aria-pressed={mode === "Online"} className={cls(mode === "Online")} onClick={onOnline}>
-        <Landmark size={15} className="mr-1.5 inline" />Online (bank / wallet)
+        <Landmark size={18} className="mr-1.5 inline" />Online (bank / wallet)
       </button>
     </div>
   );
@@ -933,19 +933,28 @@ function Dashboard({ ctx }: { ctx: Ctx }) {
       </Section>
 
       {/* cash vs bank */}
-      <Section title="Cash vs online" sub={`What left your pocket in ${monthLabel(ctx.month)}, by payment mode.`}>
+      <Section title="Cash kharcha vs Online kharcha" sub={`What left your pocket in ${monthLabel(ctx.month)}, by payment mode.`}>
         <div className="grid grid-cols-2 gap-3">
           <div className="ledger px-5 py-4">
-            <p className="flex items-center gap-2 text-sm font-bold"><Wallet size={16} className="text-[var(--green)]" /> Cash spent</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><Wallet size={16} className="text-[var(--green)]" /> Cash kharcha</p>
             <p className="money mt-2 text-2xl font-bold">{money(m.cashSpent)}</p>
             <p className="mt-1 text-xs text-[var(--dim)]">Physical cash entries this month</p>
           </div>
           <div className="ledger px-5 py-4">
-            <p className="flex items-center gap-2 text-sm font-bold"><Landmark size={16} className="text-[var(--accent)]" /> Online spent</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><Landmark size={16} className="text-[var(--accent)]" /> Online kharcha</p>
             <p className="money mt-2 text-2xl font-bold">{money(m.onlineSpent)}</p>
             <p className="mt-1 text-xs text-[var(--dim)]">Bank, wallet and card entries this month</p>
           </div>
         </div>
+        {(m.cashSpent + m.onlineSpent) > 0 && (
+          <div className="ledger mt-3 px-5 py-3">
+            <div className="flex h-3 overflow-hidden rounded-full" role="img" aria-label={`Cash ${Math.round((m.cashSpent / (m.cashSpent + m.onlineSpent)) * 100)} percent, Online ${Math.round((m.onlineSpent / (m.cashSpent + m.onlineSpent)) * 100)} percent`}>
+              <div style={{ width: `${(m.cashSpent / (m.cashSpent + m.onlineSpent)) * 100}%`, background: "var(--green)" }} />
+              <div style={{ width: `${(m.onlineSpent / (m.cashSpent + m.onlineSpent)) * 100}%`, background: "var(--accent)" }} />
+            </div>
+            <p className="mt-1.5 text-xs font-bold text-[var(--dim)]">Cash {Math.round((m.cashSpent / (m.cashSpent + m.onlineSpent)) * 100)}% · Online {Math.round((m.onlineSpent / (m.cashSpent + m.onlineSpent)) * 100)}%</p>
+          </div>
+        )}
       </Section>
 
       <Section title="Cash / Online balance" sub="Two clear choices everywhere: Cash in hand, or Online — every bank, wallet and card under it.">
@@ -1006,7 +1015,7 @@ function TxList({ ctx, txs }: { ctx: Ctx; txs: Tx[] }) {
               <span>{fmtDate(t.date)} · {t.category}</span>
               <BrandMark name={t.account} size={16} />
               <span className="font-bold text-[var(--text)]">{t.type === "transfer" ? `${t.account} → ${t.toAccount}` : t.account}</span>
-              <span className={`rounded-full px-1.5 py-px text-[10px] font-extrabold ${payMode(t.account) === "Cash" ? "bg-[#c9ecd6] text-[#08663f]" : "bg-[#dbe7fb] text-[#0847b4]"}`}>{payMode(t.account)}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${payMode(t.account) === "Cash" ? "bg-[#c9ecd6] text-[#08663f]" : "bg-[#dbe7fb] text-[#0847b4]"}`}>{payMode(t.account)}</span>
               {t.tags ? <span>· {t.tags}</span> : null}{t.note ? <span>· {t.note}</span> : null}
             </p>
           </div>
@@ -1032,10 +1041,12 @@ function EntryForm({ ctx, initial, onClose }: { ctx: Ctx; initial: Tx; onClose: 
   const exists = state.transactions.some((t) => t.id === initial.id);
   const set = (patch: Partial<Tx>) => setDraft((d) => ({ ...d, ...patch }));
   const [dupWarned, setDupWarned] = useState(false);
+  const [modeChosen, setModeChosen] = useState(exists || initial.account.trim() !== "");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!draft.title.trim()) { setError("Give the entry a name, like Chai or Rickshaw."); return; }
     if (!(draft.amount > 0)) { setError("Enter an amount above zero."); return; }
+    if (!modeChosen || !draft.account.trim()) { setError("Cash ya Online? Pehle ye chuno."); return; }
     const duplicate = !exists && state.transactions.some((t) =>
       t.title.trim().toLowerCase() === draft.title.trim().toLowerCase() && t.amount === draft.amount && t.date === draft.date);
     if (duplicate && !dupWarned) {
@@ -1073,13 +1084,13 @@ function EntryForm({ ctx, initial, onClose }: { ctx: Ctx; initial: Tx; onClose: 
               {cats.map((c) => <option key={c} value={c}>{c}</option>)}
             </select></div>
           <div className="col-span-2">
-            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">{draft.type === "transfer" ? "From" : "Paid by"}</span>
-            <ModeToggle account={draft.account}
-              onCash={() => set({ account: "Cash" })}
-              onOnline={() => set({ account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" })} />
+            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Cash ya Online? {draft.type === "transfer" ? "Paisa kahan se gaya" : "Paisa cash laga ya online"} — lazmi chuno</span>
+            <ModeToggle account={modeChosen ? draft.account : ""}
+              onCash={() => { set({ account: "Cash" }); setModeChosen(true); setError(""); }}
+              onOnline={() => { set({ account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" }); setModeChosen(true); setError(""); }} />
           </div>
         </div>
-        {payMode(draft.account) === "Online" && (
+        {modeChosen && payMode(draft.account) === "Online" && (
           <AccountPicker ctx={ctx} id="tx-acc" label={draft.type === "transfer" ? "From account" : "Account"}
             value={draft.account} onChange={(account) => set({ account })} onlineOnly />
         )}
@@ -2141,6 +2152,70 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
     }), loanOutstanding(l) - repay.amount <= 0 ? `Settled — ${l.person} ka hisaab barabar` : "Repayment recorded");
     setRepayFor(""); setRepay({ id: "", amount: 0, date: todayISO(), account: "Cash", note: "" }); setRepayError("");
   };
+  const renderLoan = (person: { name: string }, l: Loan) => {
+  const repaid = loanRepaid(l);
+  const baqi = loanOutstanding(l);
+  const settled = loanSettled(l);
+  return (
+    <div key={l.id} className={`rounded-lg border border-[var(--border)] px-3.5 py-3 ${settled ? "opacity-75" : ""}`}>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold">
+            {l.direction === "lent" ? `You gave ${money(l.amount)}` : `You took ${money(l.amount)}`}
+            {settled && <span className="ml-2 rounded-full bg-[#c9ecd6] px-2 py-0.5 text-[11px] font-extrabold text-[#08663f]">Settled</span>}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--dim)]">
+            <span>{fmtDate(l.date)}</span>
+            <BrandMark name={l.account ?? "Cash"} size={15} />
+            <span className="font-bold text-[var(--text)]">{l.account ?? "Cash"}</span>
+            <span className={`rounded-full px-1.5 py-px text-[10px] font-extrabold ${payMode(l.account ?? "Cash") === "Cash" ? "bg-[#c9ecd6] text-[#08663f]" : "bg-[#dbe7fb] text-[#0847b4]"}`}>{payMode(l.account ?? "Cash")}</span>
+            {l.due && <span className={!settled && l.due < today ? "font-extrabold text-[var(--red)]" : ""}>· due {fmtDate(l.due)}{!settled && l.due < today ? " (overdue)" : ""}</span>}
+            {l.note && <span className="inline-flex items-center gap-1">· {matchBrandStrict(l.note) && <BrandMark name={l.note} size={15} />}{l.note}</span>}
+          </p>
+          <p className="money mt-1 text-sm">
+            Wapas aaya <strong className="text-[var(--green)]">{money(repaid)}</strong>
+            {" · "}Baqi <strong className={baqi > 0 ? "text-[var(--red)]" : "text-[var(--green)]"}>{money(baqi)}</strong>
+          </p>
+          {l.amount > 0 && <div className="mt-1.5"><Bar pct={(repaid / l.amount) * 100} label={`Repaid to ${person.name}`} color="var(--green)" /></div>}
+        </div>
+        <button type="button" aria-label={`Edit loan with ${l.person}`} className="p-1.5 text-[var(--dim)]" onClick={() => setLoan({ ...l, account: l.account ?? "Cash", repayments: l.repayments ?? [] })}><Pencil size={16} /></button>
+        <button type="button" aria-label={`Delete loan with ${l.person}`} className="p-1.5 text-[var(--dim)]"
+          onClick={() => ctx.askDelete(`Delete this loan record with ${l.person}, including its repayments?`, () => ctx.update((prev) => ({ ...prev, loans: prev.loans.filter((x) => x.id !== l.id) }), "Record deleted"))}><Trash2 size={16} /></button>
+      </div>
+      {!settled && repayFor !== l.id && (
+        <button type="button" className={`${btnGhost} mt-2.5`} onClick={() => { setRepayFor(l.id); setRepay({ id: "", amount: baqi, date: todayISO(), account: l.account ?? "Cash", note: "" }); setRepayError(""); }}>
+          <HandCoins size={15} />Record repayment
+        </button>
+      )}
+      {repayFor === l.id && (
+        <div className="mt-3 grid gap-2 border-t border-[var(--border)] pt-3 sm:grid-cols-2">
+          <div><label htmlFor={`repay-amount-${l.id}`}>Kitna wapas aaya ({st.currency})</label>
+            <input id={`repay-amount-${l.id}`} type="number" min="0" step="any" value={repay.amount || ""}
+              onChange={(e) => setRepay({ ...repay, amount: Number(e.target.value) })} placeholder={String(baqi)} /></div>
+          <div><label htmlFor={`repay-date-${l.id}`}>Date</label>
+            <input id={`repay-date-${l.id}`} type="date" value={repay.date} onChange={(e) => setRepay({ ...repay, date: e.target.value })} /></div>
+          <div className="sm:col-span-2">
+            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Wapas kis mein aaya</span>
+            <ModeToggle account={repay.account}
+              onCash={() => setRepay({ ...repay, account: "Cash" })}
+              onOnline={() => setRepay({ ...repay, account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" })} />
+          </div>
+          {payMode(repay.account) === "Online" && (
+            <div className="sm:col-span-2">
+              <AccountPicker ctx={ctx} id={`repay-acc-${l.id}`} label="Account" value={repay.account}
+                onChange={(account) => setRepay({ ...repay, account })} onlineOnly />
+            </div>
+          )}
+          {repayError && <p role="alert" className="text-sm font-semibold text-[var(--red)] sm:col-span-2">{repayError}</p>}
+          <div className="flex gap-2 sm:col-span-2">
+            <button type="button" className={btnPrimary} onClick={() => submitRepay(l)}><Check size={15} />Save repayment</button>
+            <button type="button" className={btnGhost} onClick={() => setRepayFor("")}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+  };
   return (
     <div>
       <Section title="Savings goals" sub="Name it, set the target, and add to it whenever you save.">
@@ -2180,7 +2255,7 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
         </form>
       </Section>
 
-      <Section title="Udhaar · Lent & borrowed" sub="Person-wise ledger. Loan money is not counted as normal expense or income, but Cash udhaar does move your cash in hand.">
+      <Section title="Udhaar" sub="Do saaf khane: main ne kis se liya, aur main ne kis ko diya. Loan money is not counted as normal expense or income, but Cash udhaar does move your cash in hand.">
         <div className="ledger px-6 py-4">
           <div className="grid grid-cols-2 gap-3 text-center">
             <div>
@@ -2214,111 +2289,63 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-col gap-3">
-          {people.map((person) => (
-            <div key={person.name} className="ledger px-5 py-4 sm:px-6">
-              <div className="flex items-center gap-3">
-                <BrandMark name={person.name} size={44} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-lg font-bold">{person.name}</p>
-                  <p className="text-sm font-semibold text-[var(--dim)]">
-                    {person.balance > 0 ? `${person.name} owes you` : person.balance < 0 ? `You owe ${person.name}` : "Hisaab barabar · settled"}
-                  </p>
+        {/* Udhaar ke do saaf khane: kis se liya, kis ko diya */}
+        {([
+          { dir: "borrowed" as const, title: "Main ne kis se liya", sub: "Ye paisa mujhe wapas dena hai", baqiLabel: "Baqi dena", kulLabel: "Kul liya", wapasLabel: "Wapas diya", cls: "text-[var(--red)]", empty: "Is khane mein kuch nahi. Kisi se udhaar liya ho to neeche likho." },
+          { dir: "lent" as const, title: "Main ne kis ko diya", sub: "Ye paisa mujhe wapas lena hai", baqiLabel: "Baqi lena", kulLabel: "Kul diya", wapasLabel: "Wapas aaya", cls: "text-[var(--green)]", empty: "Is khane mein kuch nahi. Kisi ko udhaar diya ho to neeche likho." },
+        ]).map((khana) => {
+          const loans = state.loans.filter((l) => l.direction === khana.dir
+            && (!loanSearch.trim() || l.person.toLowerCase().includes(loanSearch.trim().toLowerCase())));
+          const kul = loans.reduce((a, l) => a + l.amount, 0);
+          const wapas = loans.reduce((a, l) => a + loanRepaid(l), 0);
+          const baqi = loans.reduce((a, l) => a + loanOutstanding(l), 0);
+          const bande = people
+            .map((person) => ({ ...person, loans: person.loans.filter((l) => l.direction === khana.dir) }))
+            .filter((person) => person.loans.length > 0);
+          return (
+            <div key={khana.dir} className="mt-3">
+              <div className="ledger px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="font-display text-lg font-extrabold">{khana.title}</p>
+                    <p className="text-sm font-semibold text-[var(--dim)]">{khana.sub} · {loans.length} {loans.length === 1 ? "entry" : "entries"}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-bold text-[var(--dim)]">{khana.baqiLabel}</p>
+                    <p className={`money text-2xl font-extrabold ${khana.cls}`}>{money(baqi)}</p>
+                  </div>
                 </div>
-                <p className={`money text-xl font-extrabold ${person.balance > 0 ? "text-[var(--green)]" : person.balance < 0 ? "text-[var(--red)]" : "text-[var(--dim)]"}`}>
-                  {money(Math.abs(person.balance))}
-                </p>
+                <p className="money mt-2 text-sm text-[var(--dim)]">{khana.kulLabel} <strong className="text-[var(--text)]">{money(kul)}</strong> · {khana.wapasLabel} <strong className="text-[var(--text)]">{money(wapas)}</strong> · {khana.baqiLabel} <strong className={khana.cls}>{money(baqi)}</strong></p>
               </div>
-
-              <div className="mt-3 flex flex-col gap-2">
-                {person.loans.map((l) => {
-                  const repaid = loanRepaid(l);
-                  const baqi = loanOutstanding(l);
-                  const settled = loanSettled(l);
+              <div className="mt-3 flex flex-col gap-3">
+                {bande.map((person) => {
+                  const personBaqi = person.loans.reduce((a, l) => a + loanOutstanding(l), 0);
                   return (
-                    <div key={l.id} className={`rounded-lg border border-[var(--border)] px-3.5 py-3 ${settled ? "opacity-75" : ""}`}>
-                      <div className="flex items-start gap-2">
+                    <div key={`${khana.dir}-${person.name}`} className="ledger px-5 py-4 sm:px-6">
+                      <div className="flex items-center gap-3">
+                        <BrandMark name={person.name} size={44} />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-bold">
-                            {l.direction === "lent" ? `You gave ${money(l.amount)}` : `You took ${money(l.amount)}`}
-                            {settled && <span className="ml-2 rounded-full bg-[#c9ecd6] px-2 py-0.5 text-[11px] font-extrabold text-[#08663f]">Settled</span>}
+                          <p className="font-display text-lg font-bold">{person.name}</p>
+                          <p className="text-sm font-semibold text-[var(--dim)]">
+                            {personBaqi > 0
+                              ? khana.dir === "borrowed" ? `${person.name} ko dene hain` : `${person.name} ne dene hain`
+                              : "Hisaab barabar · settled"}
                           </p>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--dim)]">
-                            <span>{fmtDate(l.date)}</span>
-                            <BrandMark name={l.account ?? "Cash"} size={15} />
-                            <span className="font-bold text-[var(--text)]">{l.account ?? "Cash"}</span>
-                            <span className={`rounded-full px-1.5 py-px text-[10px] font-extrabold ${payMode(l.account ?? "Cash") === "Cash" ? "bg-[#c9ecd6] text-[#08663f]" : "bg-[#dbe7fb] text-[#0847b4]"}`}>{payMode(l.account ?? "Cash")}</span>
-                            {l.due && <span className={!settled && l.due < today ? "font-extrabold text-[var(--red)]" : ""}>· due {fmtDate(l.due)}{!settled && l.due < today ? " (overdue)" : ""}</span>}
-                            {l.note && <span className="inline-flex items-center gap-1">· {matchBrandStrict(l.note) && <BrandMark name={l.note} size={15} />}{l.note}</span>}
-                          </p>
-                          <p className="money mt-1 text-sm">
-                            Wapas aaya <strong className="text-[var(--green)]">{money(repaid)}</strong>
-                            {" · "}Baqi <strong className={baqi > 0 ? "text-[var(--red)]" : "text-[var(--green)]"}>{money(baqi)}</strong>
-                          </p>
-                          {l.amount > 0 && <div className="mt-1.5"><Bar pct={(repaid / l.amount) * 100} label={`Repaid to ${person.name}`} color="var(--green)" /></div>}
                         </div>
-                        <button type="button" aria-label={`Edit loan with ${l.person}`} className="p-1.5 text-[var(--dim)]" onClick={() => setLoan({ ...l, account: l.account ?? "Cash", repayments: l.repayments ?? [] })}><Pencil size={16} /></button>
-                        <button type="button" aria-label={`Delete loan with ${l.person}`} className="p-1.5 text-[var(--dim)]"
-                          onClick={() => ctx.askDelete(`Delete this loan record with ${l.person}, including its repayments?`, () => ctx.update((prev) => ({ ...prev, loans: prev.loans.filter((x) => x.id !== l.id) }), "Record deleted"))}><Trash2 size={16} /></button>
+                        <p className={`money text-xl font-extrabold ${personBaqi > 0 ? khana.cls : "text-[var(--dim)]"}`}>{money(personBaqi)}</p>
                       </div>
-                      {!settled && repayFor !== l.id && (
-                        <button type="button" className={`${btnGhost} mt-2.5`} onClick={() => { setRepayFor(l.id); setRepay({ id: "", amount: baqi, date: todayISO(), account: l.account ?? "Cash", note: "" }); setRepayError(""); }}>
-                          <HandCoins size={15} />Record repayment
-                        </button>
-                      )}
-                      {repayFor === l.id && (
-                        <div className="mt-3 grid gap-2 border-t border-[var(--border)] pt-3 sm:grid-cols-2">
-                          <div><label htmlFor={`repay-amount-${l.id}`}>Kitna wapas aaya ({st.currency})</label>
-                            <input id={`repay-amount-${l.id}`} type="number" min="0" step="any" value={repay.amount || ""}
-                              onChange={(e) => setRepay({ ...repay, amount: Number(e.target.value) })} placeholder={String(baqi)} /></div>
-                          <div><label htmlFor={`repay-date-${l.id}`}>Date</label>
-                            <input id={`repay-date-${l.id}`} type="date" value={repay.date} onChange={(e) => setRepay({ ...repay, date: e.target.value })} /></div>
-                          <div className="sm:col-span-2">
-                            <span className="mb-1 block text-[13px] font-bold text-[#16213a]">Wapas kis mein aaya</span>
-                            <ModeToggle account={repay.account}
-                              onCash={() => setRepay({ ...repay, account: "Cash" })}
-                              onOnline={() => setRepay({ ...repay, account: st.accounts.find((a) => !isCashAccount(a)) ?? "Bank" })} />
-                          </div>
-                          {payMode(repay.account) === "Online" && (
-                            <div className="sm:col-span-2">
-                              <AccountPicker ctx={ctx} id={`repay-acc-${l.id}`} label="Account" value={repay.account}
-                                onChange={(account) => setRepay({ ...repay, account })} onlineOnly />
-                            </div>
-                          )}
-                          {repayError && <p role="alert" className="text-sm font-semibold text-[var(--red)] sm:col-span-2">{repayError}</p>}
-                          <div className="flex gap-2 sm:col-span-2">
-                            <button type="button" className={btnPrimary} onClick={() => submitRepay(l)}><Check size={15} />Save repayment</button>
-                            <button type="button" className={btnGhost} onClick={() => setRepayFor("")}>Cancel</button>
-                          </div>
-                        </div>
-                      )}
+                      <div className="mt-3 flex flex-col gap-2">
+                        {person.loans.map((l) => renderLoan(person, l))}
+                      </div>
                     </div>
                   );
                 })}
+                {loans.length === 0 && <Empty text={khana.empty} />}
               </div>
-
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-extrabold text-[var(--accent)]">History with {person.name} ({person.history.length})</summary>
-                <div className="mt-2">
-                  {person.history.map((h) => (
-                    <div key={h.key} className="ledger-row flex items-center gap-2 py-2 text-sm">
-                      <span className="w-24 shrink-0 text-xs font-semibold text-[var(--dim)]">{fmtDate(h.date)}</span>
-                      <span className="min-w-0 flex-1">
-                        {h.text}
-                        <span className="text-xs text-[var(--dim)]"> · {h.account} · {payMode(h.account)}{h.note ? ` · ${h.note}` : ""}</span>
-                      </span>
-                      <span className="money shrink-0 text-xs font-bold text-[var(--dim)]">
-                        baqi {h.running >= 0 ? money(h.running) : `−${money(-h.running)}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </details>
             </div>
-          ))}
-          {state.loans.length === 0 && <Empty text="No udhaar recorded yet. When you give or take a loan, write it below — person, amount, date and reason." />}
-          {state.loans.length > 0 && people.length === 0 && <Empty text={`No person matches “${loanSearch}”.`} />}
-        </div>
+          );
+        })}
+        {state.loans.length > 0 && people.length === 0 && <div className="mt-3"><Empty text={`No person matches "${loanSearch}".`} /></div>}
 
         <form onSubmit={submitLoan} className="ledger mt-3 grid gap-3 px-6 py-4 sm:grid-cols-2">
           <p className="font-display text-base font-bold sm:col-span-2">{loan.id ? "Edit loan" : "Record a loan"}</p>
@@ -2332,8 +2359,8 @@ function GoalsLoans({ ctx }: { ctx: Ctx }) {
             <input id="loan-amount" type="number" min="0" step="any" value={loan.amount || ""} onChange={(e) => setLoan({ ...loan, amount: Number(e.target.value) })} placeholder="optional" /></div>
           <div><label htmlFor="loan-dir">Direction</label>
             <select id="loan-dir" value={loan.direction} onChange={(e) => setLoan({ ...loan, direction: e.target.value as Loan["direction"] })}>
-              <option value="lent">Maine diya (they owe me)</option>
-              <option value="borrowed">Maine liya (I owe them)</option>
+              <option value="lent">Main ne diya — kis ko diya wale khane mein</option>
+              <option value="borrowed">Main ne liya — kis se liya wale khane mein</option>
             </select></div>
           <div><label htmlFor="loan-date">Date</label>
             <input id="loan-date" type="date" value={loan.date} onChange={(e) => setLoan({ ...loan, date: e.target.value })} /></div>

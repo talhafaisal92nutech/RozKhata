@@ -63,8 +63,11 @@ otherwise `latest.yml` (the auto-update file) fails to upload. If that
 happens, run the workflow once more: the tag and release exist by then,
 so the second run uploads `latest.yml` alongside the installer.
 
-Version 1.0.2 adds the opening splash: the RozKhata mark, name and
-tagline for about a second and a half, then the ledger.
+Version 1.0.3 puts udhaar in two clear sections — "Main ne kis se liya"
+(money to give back) and "Main ne kis ko diya" (money to get back), each
+with its own total and baqi — and makes the Cash or Online choice
+required when adding an entry, with cash and online spending totals on
+the dashboard. Version 1.0.2 added the opening splash.
 
 ## Copyright
 

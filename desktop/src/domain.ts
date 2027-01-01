@@ -158,7 +158,7 @@ export interface Ctx {
   openEntry: (t: Tx) => void; go: (v: View) => void; goDay: (date: string) => void;
 }
 export function newTx(st: Settings): Tx {
-  return { id: uid(), type: "expense", title: "", amount: 0, date: todayISO(), category: "Other", account: st.accounts[0] ?? "Cash", toAccount: st.accounts[1] ?? "Cash", note: "", tags: "", recurring: false };
+  return { id: uid(), type: "expense", title: "", amount: 0, date: todayISO(), category: "Other", account: "", toAccount: st.accounts[1] ?? "Cash", note: "", tags: "", recurring: false };
 }
 /* Cash vs Online: the Cash account is physical cash; every bank,
    wallet and card account is Online. Derived from the account name,
